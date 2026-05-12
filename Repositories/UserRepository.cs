@@ -87,6 +87,7 @@ namespace Game.Repositories
                     command.Parameters.AddWithValue("@password", entity.Password ?? "");
                     command.ExecuteNonQuery();
                 }
+                RefreshDataSet();
             }
             catch (Exception ex) when (!(ex is DataAccessException))
             {
@@ -110,12 +111,34 @@ namespace Game.Repositories
                     command.Parameters.AddWithValue("@id", entity.Id);
                     command.ExecuteNonQuery();
                 }
+                RefreshDataSet();
             }
             catch (Exception ex) when (!(ex is DataAccessException))
             {
                 throw new DataAccessException($"Error updating user with id {entity.Id}.", ex);
             }
         }
+
+        private void RefreshDataSet()
+        {
+            try
+            {
+                dataSet?.Clear();
+                var refreshedDataSet = _dataSetProvider.GetDataSet("SELECT * FROM users");
+                if (refreshedDataSet?.Tables.Count > 0)
+                {
+                    foreach (DataRow row in refreshedDataSet.Tables[0].Rows)
+                    {
+                        dataSet?.Tables[0]?.ImportRow(row);
+                    }
+                }
+            }
+            catch (Exception ex) when (!(ex is DataAccessException))
+            {
+                throw new DataAccessException("Failed to refresh user dataset.", ex);
+            }
+        }
+
          public void Delete(int id)
         {
             try
@@ -128,6 +151,7 @@ namespace Game.Repositories
                     command.Parameters.AddWithValue("@id", id);
                     command.ExecuteNonQuery();
                 }
+                RefreshDataSet();
             }
             catch (Exception ex) when (!(ex is DataAccessException))
             {

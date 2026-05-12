@@ -6,7 +6,7 @@ using Game.Data;
 
 namespace Game.Services
 {
-    internal class GameService : IGameService
+    public class GameService : IGameService
     {
         public int Attempts { get; set; }
         public int Score { get; set; }
