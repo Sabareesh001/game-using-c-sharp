@@ -8,9 +8,12 @@ namespace Game.Services.Interact
     public class UserInteract
     {
         private readonly UserRepository _userRepository;
-        public UserInteract(UserRepository userRepository)
+        private readonly GameRepository _gameRepository;
+
+        public UserInteract(UserRepository userRepository, GameRepository gameRepository)
         {
             _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
+            _gameRepository = gameRepository ?? throw new ArgumentNullException(nameof(gameRepository));
         }
 
         public List<User> GetAllUsers()
@@ -229,6 +232,10 @@ namespace Game.Services.Interact
                             AddUser();
                         }
                     }
+                    else
+                    {
+                        DisplayMainMenu();
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -236,6 +243,188 @@ namespace Game.Services.Interact
                     Console.WriteLine($"An error occurred: {ex.Message}");
                     Console.ResetColor();
                 }
+            }
+        }
+
+        private void DisplayMainMenu()
+        {
+            bool inMenu = true;
+            while (inMenu)
+            {
+                Console.WriteLine("\n--- Main Menu ---");
+                Console.WriteLine("1. Play Game");
+                Console.WriteLine("2. View Past Games and Scores");
+                Console.WriteLine("3. Update Profile");
+                Console.WriteLine("4. Logout");
+                Console.Write("Enter your choice (1-4): ");
+                
+                string choice = Console.ReadLine() ?? "";
+                
+                switch (choice)
+                {
+                    case "1":
+                        inMenu = false;
+                        break;
+                    case "2":
+                        ShowPastGames();
+                        break;
+                    case "3":
+                        UpdateCurrentUserProfile();
+                        break;
+                    case "4":
+                        CurrentUserSession.ClearCurrentUser();
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        Console.WriteLine("Logged out successfully!");
+                        Console.ResetColor();
+                        inMenu = false;
+                        break;
+                    default:
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Invalid choice. Please try again.");
+                        Console.ResetColor();
+                        break;
+                }
+            }
+        }
+
+        private void ShowPastGames()
+        {
+            try
+            {
+                int userId = CurrentUserSession.GetCurrentUserId();
+                if (userId == 0)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("User not logged in.");
+                    Console.ResetColor();
+                    return;
+                }
+
+                var pastGames = _gameRepository.GetByUserId(userId);
+                
+                if (pastGames == null || pastGames.Count == 0)
+                {
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("No past games found.");
+                    Console.ResetColor();
+                    return;
+                }
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.WriteLine("\n--- Past Games and Scores ---");
+                Console.WriteLine($"{"Game #",-10} {"Score",-15} {"Game ID",-10}");
+                Console.WriteLine(new string('-', 35));
+                
+                for (int i = 0; i < pastGames.Count; i++)
+                {
+                    Console.WriteLine($"{i + 1,-10} {pastGames[i].Score,-15} {pastGames[i].Id,-10}");
+                }
+
+                int totalScore = pastGames.Sum(g => g.Score);
+                double averageScore = pastGames.Count > 0 ? (double)totalScore / pastGames.Count : 0;
+                
+                Console.WriteLine(new string('-', 35));
+                Console.WriteLine($"Total Games: {pastGames.Count}");
+                Console.WriteLine($"Total Score: {totalScore}");
+                Console.WriteLine($"Average Score: {averageScore:F2}");
+                Console.ResetColor();
+            }
+            catch (DataAccessException ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"Error retrieving past games: {ex.Message}");
+                Console.ResetColor();
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.ResetColor();
+            }
+        }
+
+        private void UpdateCurrentUserProfile()
+        {
+            try
+            {
+                User? currentUser = CurrentUserSession.GetCurrentUser();
+                if (currentUser == null)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("User not logged in.");
+                    Console.ResetColor();
+                    return;
+                }
+
+                Console.WriteLine("\n--- Update Profile ---");
+                Console.WriteLine("1. Update username");
+                Console.WriteLine("2. Update password");
+                Console.WriteLine("3. Cancel");
+                Console.Write("Choose what you want to update: ");
+                
+                string choice = Console.ReadLine() ?? "";
+                
+                switch (choice)
+                {
+                    case "1":
+                        Console.Write("Enter new username: ");
+                        string? newUsername = Console.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(newUsername))
+                        {
+                            currentUser.Username = newUsername;
+                            _userRepository.Update(currentUser);
+                            CurrentUserSession.SetCurrentUser(currentUser);
+                            Console.ForegroundColor = ConsoleColor.Green;
+                            Console.WriteLine("Username updated successfully!");
+                            Console.ResetColor();
+                        }
+                        else
+                        {
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Username cannot be empty.");
+                            Console.ResetColor();
+                        }
+                        break;
+                    case "2":
+                        Console.Write("Enter new password: ");
+                        string? newPassword = Console.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(newPassword))
+                        {
+                            currentUser.Password = newPassword;
+                            _userRepository.Update(currentUser);
+                            CurrentUserSession.SetCurrentUser(currentUser);
+                            Console.ForegroundColor = ConsoleColor.Green;
+                            Console.WriteLine("Password updated successfully!");
+                            Console.ResetColor();
+                        }
+                        else
+                        {
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine("Password cannot be empty.");
+                            Console.ResetColor();
+                        }
+                        break;
+                    case "3":
+                        Console.WriteLine("Update cancelled.");
+                        break;
+                    default:
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Invalid choice.");
+                        Console.ResetColor();
+                        break;
+                }
+            }
+            catch (DataAccessException ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"Error updating profile: {ex.Message}");
+                Console.ResetColor();
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.ResetColor();
             }
         }
     }

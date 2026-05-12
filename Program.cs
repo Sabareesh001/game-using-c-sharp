@@ -17,9 +17,13 @@ internal class Program
             var gameRepository = new GameRepository(dataSetProvider);
             var wordRepository = new WordRepository(dataSetProvider);
             
-            UserInteract userInteract = new(userRepository);
+            UserInteract userInteract = new(userRepository, gameRepository);
             userInteract.StartUserInteraction();
-            
+            if(!CurrentUserSession.IsUserLoggedIn())
+            {
+                Console.WriteLine("No user logged in. Exiting game.");
+                return;
+            }
             GameService game = new(new WordProvider(wordRepository), new FeedbackGenerator(), new GuessValidator(), gameRepository);
             game.PlayGames();
         }
