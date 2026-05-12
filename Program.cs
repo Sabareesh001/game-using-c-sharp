@@ -1,22 +1,55 @@
-﻿using Game.Services;
+﻿using Game.Data;
+using Game.Repositories;
+using Game.Services;
+using Game.Services.Interact;
+using Game.Exceptions;
 
 internal class Program
 {
     private static void Main(string[] args)
     {
-        GameService game = new(new WordProvider(), new FeedbackGenerator(), new GuessValidator());
-        while (true)
+        try
         {
-            game.StartGame();
-            Console.WriteLine("Do you want to play again? (y/n)");
-            string playAgain = Console.ReadLine() ?? "";
-            if(!playAgain.ToLower().Equals("y"))
-            {
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine("Thanks for playing! Goodbye!");
-                Console.ResetColor();
-                break;
-            }
+            Console.WriteLine("Welcome to the Word Guessing Game!");
+            
+            var dataSetProvider = new DataSetProvider();
+            var userRepository = new UserRepository(dataSetProvider);
+            var gameRepository = new GameRepository(dataSetProvider);
+            var wordRepository = new WordRepository(dataSetProvider);
+            
+            UserInteract userInteract = new(userRepository);
+            userInteract.StartUserInteraction();
+            
+            GameService game = new(new WordProvider(wordRepository), new FeedbackGenerator(), new GuessValidator(), gameRepository);
+            game.PlayGames();
+        }
+        catch (DataAccessException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Database error: {ex.Message}");
+            Console.ResetColor();
+            Environment.Exit(1);
+        }
+        catch (WordProviderException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Word provider error: {ex.Message}");
+            Console.ResetColor();
+            Environment.Exit(1);
+        }
+        catch (ArgumentNullException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Configuration error: {ex.Message}");
+            Console.ResetColor();
+            Environment.Exit(1);
+        }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.ResetColor();
+            Environment.Exit(1);
         }
     }
 }

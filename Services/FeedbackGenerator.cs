@@ -6,35 +6,53 @@ namespace Game.Services
     {
         public string GenerateFeedback(string guess, string word)
         {
-            char[] feedback = new char[guess.Length*2];
-            string tempWord = word;
-            for (int i = 0; i < guess.Length; i++)
+            if (string.IsNullOrEmpty(guess))
+                throw new ArgumentException("Guess cannot be null or empty.", nameof(guess));
+            if (string.IsNullOrEmpty(word))
+                throw new ArgumentException("Word cannot be null or empty.", nameof(word));
+            if (guess.Length != word.Length)
+                throw new ArgumentException("Guess and word must have the same length.", nameof(guess));
+
+            try
             {
-                feedback[i*2 + 1] = ' ';
-                if (guess[i] == word[i])
+                char[] feedback = new char[guess.Length * 2];
+                string tempWord = word;
+                
+                for (int i = 0; i < guess.Length; i++)
                 {
-                    feedback[i*2] = 'G';
-                    tempWord = tempWord.Remove(i, 1).Insert(i, "_");
+                    feedback[i * 2 + 1] = ' ';
+                    if (guess[i] == word[i])
+                    {
+                        feedback[i * 2] = 'G';
+                        tempWord = tempWord.Remove(i, 1).Insert(i, "_");
+                    }
+                    else
+                    {
+                        feedback[i * 2] = 'X';
+                    }
                 }
-                else
+                
+                for (int i = 0; i < guess.Length; i++)
                 {
-                    feedback[i*2] = 'X';
+                    if (feedback[i * 2] == 'X' && tempWord.Contains(guess[i]))
+                    {
+                        feedback[i * 2] = 'Y';
+                    }
                 }
+                
+                string upperGuess = guess.ToUpper();
+                string formattedGuess = "";
+                for (int i = 0; i < upperGuess.Length; i++)
+                {
+                    formattedGuess += upperGuess[i] + " ";
+                }
+                
+                return formattedGuess + "\n" + new string(feedback);
             }
-            for(int i = 0; i < guess.Length; i++)
+            catch (Exception ex) when (!(ex is ArgumentException))
             {
-                if (feedback[i*2] == 'X' && tempWord.Contains(guess[i]))
-                {
-                    feedback[i*2] = 'Y';
-                }
+                throw new Exception("Error generating feedback for guess.", ex);
             }
-            guess = guess.ToUpper();
-            string newGuess = "";
-            for(int i = 0; i < guess.Length; i++)
-            {
-                newGuess += guess[i] + " ";
-            }
-            return new string(newGuess+"\n"+new string(feedback));
         }
     }
 }

@@ -4,6 +4,6 @@ namespace Game.Interfaces
     {
         int Attempts { get; set; }
         string Word { get; set; }
-        void StartGame();
+        void  StartGame();
     }
 }
